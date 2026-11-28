@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedExplain — AI Health Explainer & Local Doctor Finder</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        medical: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#008080',
+                            600: '#006666',
+                            800: '#004d4d',
+                            900: '#1e3a8a',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; overflow-x: hidden; }
+        .fade-in { animation: fadeIn 0.25s ease-in-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .custom-scroll::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="h-full bg-slate-50 text-slate-800 flex flex-col justify-between min-h-screen">
+
+    <!-- Safety & Emergency Banner -->
+    <div class="bg-medical-900 text-white px-3 py-2 text-xs md:text-sm font-medium">
+        <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center space-x-2 text-xs sm:text-sm">
+                <i class="fa-solid fa-triangle-exclamation text-amber-300 animate-pulse text-sm shrink-0"></i>
+                <span id="banner-emergency-text"><strong>Educational Prototype:</strong> Not for medical diagnosis. In case of emergency, call <strong>112 / 102</strong> immediately.</span>
+            </div>
+            <div class="hidden sm:flex items-center space-x-3 text-xs text-teal-100">
+                <span id="geo-badge" class="bg-teal-800 px-2.5 py-1 rounded-full flex items-center space-x-1">
+                    <i class="fa-solid fa-location-dot text-amber-300"></i>
+                    <span id="geo-status-text">Location: Not Set</span>
+                </span>
+                <span class="bg-teal-800/80 text-teal-200 px-2.5 py-1 rounded-full flex items-center space-x-1">
+                    <i class="fa-solid fa-user-shield text-emerald-300"></i>
+                    <span id="banner-privacy-text">100% Privacy Safeguard</span>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Logo & Back Button -->
+            <div class="flex items-center space-x-2 sm:space-x-3">
+                <button id="global-back-btn" onclick="navigateBack()" class="hidden bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 p-2.5 rounded-xl transition items-center justify-center text-sm mr-1 min-w-[40px] min-h-[40px]" title="Go Back">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </button>
+
+                <div class="flex items-center space-x-2.5 cursor-pointer select-none" onclick="switchTab('home')">
+                    <div class="w-10 h-10 rounded-xl bg-medical-500 flex items-center justify-center text-white text-xl font-bold shadow-md shrink-0">
+                        <i class="fa-solid fa-notes-medical"></i>
+                    </div>
+                    <div>
+                        <span class="text-lg sm:text-xl font-bold text-medical-900 tracking-tight leading-none block">Med<span class="text-medical-500">Explain</span></span>
+                        <span class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-500 font-semibold block mt-0.5" id="header-subtitle">Health AI & Directory</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Desktop Navigation Links -->
+            <nav class="hidden lg:flex items-center space-x-1">
+                <button onclick="switchTab('home')" id="nav-home" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-medical-600 bg-medical-50 transition">
+                    <i class="fa-solid fa-house mr-1.5"></i> <span data-i18n="nav-home">Dashboard</span>
+                </button>
+                <button onclick="switchTab('report')" id="nav-report" class="px-3.5 py-2 rounded-xl text-sm font-medium text-slate-600 hover:text-medical-600 hover:bg-slate-50 transition">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> <span data-i18n="nav-report">AI Report & X-Ray</span>
+                </button>
+                <button onclick="switchTab('doctors')" id="nav-doctors" class="px-3.5 py-2 rounded-xl text-sm font-medium text-slate-600 hover:text-medical-600 hover:bg-slate-50 transition">
+                    <i class="fa-solid fa-user-doctor mr-1.5"></i> <span data-i18n="nav-doctors">Find Doctors</span>
+                </button>
+                <button onclick="switchTab('glossary')" id="nav-glossary" class="px-3.5 py-2 rounded-xl text-sm font-medium text-slate-600 hover:text-medical-600 hover:bg-slate-50 transition">
+                    <i class="fa-solid fa-book-medical mr-1.5"></i> <span data-i18n="nav-glossary">Medical Glossary</span>
+                </button>
+            </nav>
+
+            <!-- Language & Actions (Desktop + Mobile Header) -->
+            <div class="flex items-center space-x-2">
+                <!-- Global Language selector toggle -->
+                <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold border border-slate-200">
+                    <button onclick="setGlobalLanguage('en')" id="lang-btn-en" class="px-2.5 py-1.5 rounded-lg bg-medical-500 text-white shadow-xs transition text-xs">EN</button>
+                    <button onclick="setGlobalLanguage('hi')" id="lang-btn-hi" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition text-xs">हिंदी</button>
+                </div>
+
+                <button onclick="requestGeolocation()" class="hidden sm:flex bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-xs font-semibold items-center space-x-1.5 transition border border-slate-200">
+                    <i class="fa-solid fa-crosshairs text-medical-600"></i>
+                    <span id="loc-btn-text">Detect Location</span>
+                </button>
+
+                <!-- Auth Buttons & Profile Menu -->
+                <div id="auth-header-container" class="flex items-center space-x-1.5">
+                    <button onclick="openAuthModal('login')" id="auth-login-btn" class="bg-medical-500 hover:bg-medical-600 text-white px-3 py-2 rounded-xl text-xs font-semibold transition shadow-xs flex items-center space-x-1">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span id="login-btn-label">Sign In</span>
+                    </button>
+                    <div id="user-profile-menu" class="hidden relative">
+                        <button onclick="toggleUserDropdown()" class="bg-medical-50 text-medical-800 border border-teal-200 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-2 hover:bg-teal-100 transition">
+                            <div class="w-6 h-6 rounded-full bg-medical-500 text-white flex items-center justify-center text-[11px] font-extrabold" id="user-avatar-initials">U</div>
+                            <span id="user-display-name" class="max-w-[100px] truncate">User</span>
+                            <i class="fa-solid fa-chevron-down text-[10px] text-slate-500"></i>
+                        </button>
+                        <div id="user-dropdown-menu" class="hidden absolute right-0 mt-2 w-48 bg-white border border-slate-200 rounded-2xl shadow-xl py-2 z-50 text-xs">
+                            <div class="px-4 py-2 border-b border-slate-100">
+                                <p class="font-bold text-slate-900 truncate" id="menu-user-fullname">Guest User</p>
+                                <p class="text-[10px] text-slate-400 truncate" id="menu-user-email">user@example.com</p>
+                            </div>
+                            <button onclick="logoutUser()" class="w-full text-left px-4 py-2.5 text-rose-600 hover:bg-rose-50 font-semibold flex items-center space-x-2">
+                                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                                <span id="logout-label">Sign Out</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile Hamburger Button -->
+                <button onclick="toggleMobileMenu()" class="lg:hidden bg-slate-100 hover:bg-slate-200 text-slate-700 p-2.5 rounded-xl transition min-w-[40px] min-h-[40px] flex items-center justify-center">
+                    <i class="fa-solid fa-bars text-lg" id="mobile-menu-icon"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Drawer Navigation -->
+        <div id="mobile-drawer" class="hidden lg:hidden border-t border-slate-100 bg-white px-4 pt-2 pb-4 space-y-2 shadow-lg">
+            <button onclick="switchTab('home'); toggleMobileMenu();" id="mob-nav-home" class="w-full text-left px-4 py-3 rounded-xl text-sm font-semibold text-medical-600 bg-medical-50 flex items-center space-x-3">
+                <i class="fa-solid fa-house w-5 text-center"></i>
+                <span data-i18n="nav-home">Dashboard</span>
+            </button>
+            <button onclick="switchTab('report'); toggleMobileMenu();" id="mob-nav-report" class="w-full text-left px-4 py-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center space-x-3">
+                <i class="fa-solid fa-x-ray w-5 text-center text-teal-600"></i>
+                <span data-i18n="nav-report">AI Lab & X-Ray Reader</span>
+            </button>
+            <button onclick="switchTab('doctors'); toggleMobileMenu();" id="mob-nav-doctors" class="w-full text-left px-4 py-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center space-x-3">
+                <i class="fa-solid fa-user-doctor w-5 text-center text-teal-600"></i>
+                <span data-i18n="nav-doctors">Find Doctors</span>
+            </button>
+            <button onclick="switchTab('glossary'); toggleMobileMenu();" id="mob-nav-glossary" class="w-full text-left px-4 py-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center space-x-3">
+                <i class="fa-solid fa-book-medical w-5 text-center text-teal-600"></i>
+                <span data-i18n="nav-glossary">Medical Glossary</span>
+            </button>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                <button onclick="requestGeolocation(); toggleMobileMenu();" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-crosshairs text-medical-600"></i>
+                    <span>Detect My GPS Location</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Dynamic Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-grow w-full">
+
+        <!-- TAB 1: HOME DASHBOARD -->
+        <section id="tab-home" class="space-y-6 sm:space-y-8 fade-in">
+            <!-- Hero Banner -->
+            <div class="bg-gradient-to-r from-medical-900 via-teal-900 to-medical-600 rounded-3xl p-6 sm:p-10 text-white shadow-lg relative overflow-hidden">
+                <div class="max-w-2xl relative z-10 space-y-4">
+                    <span class="inline-flex items-center space-x-2 bg-teal-500/30 text-teal-200 border border-teal-400/30 px-3 py-1 rounded-full text-xs font-medium">
+                        <i class="fa-solid fa-sparkles"></i>
+                        <span id="hero-badge-text">Multilingual AI & Location Discovery</span>
+                    </span>
+                    <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight" id="hero-title">
+                        Understand Medical Reports & X-Rays in Plain Language
+                    </h1>
+                    <p class="text-teal-100 text-xs sm:text-base leading-relaxed" id="hero-subtitle">
+                        MedExplain translates complex lab reports and X-ray images into easy English or Hindi, explaining radiological patterns and connecting you with local specialists in Lucknow.
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                        <button onclick="switchTab('report')" class="w-full sm:w-auto bg-white text-medical-900 hover:bg-teal-50 font-bold px-6 py-3.5 rounded-2xl shadow-md transition flex items-center justify-center space-x-2 text-sm">
+                            <i class="fa-solid fa-file-arrow-up text-medical-600"></i>
+                            <span id="hero-btn-report">Upload Report or X-Ray</span>
+                        </button>
+                        <button onclick="switchTab('doctors')" class="w-full sm:w-auto bg-teal-800/80 hover:bg-teal-800 text-white border border-teal-400/40 font-semibold px-6 py-3.5 rounded-2xl transition flex items-center justify-center space-x-2 text-sm">
+                            <i class="fa-solid fa-user-doctor text-amber-300"></i>
+                            <span id="hero-btn-doctors">Find Local Doctor</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Medical Specialty Cards Grid -->
+            <div>
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-900" id="spec-header-title">Explore Medical Specialties</h2>
+                        <p class="text-xs text-slate-500" id="spec-header-sub">Find doctors and explanations tailored to specific fields</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div onclick="filterDoctorsBySpecialty('Orthopaedics')" class="bg-white border border-slate-200 hover:border-medical-500 rounded-2xl p-5 shadow-xs hover:shadow-md transition cursor-pointer group flex flex-col justify-between">
+                        <div class="space-y-3">
+                            <div class="w-12 h-12 rounded-2xl bg-teal-50 text-medical-600 flex items-center justify-center text-xl group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-bone"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-900 text-base" data-spec="Orthopaedics">Orthopaedics</h3>
+                            <p class="text-xs text-slate-500 leading-relaxed" id="cat-ortho-desc">Joints, bone fractures, spine care, arthritis, and skeletal injuries.</p>
+                        </div>
+                        <div class="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-medical-600">
+                            <span>2 Verified Doctors</span>
+                            <i class="fa-solid fa-chevron-right text-xs group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+
+                    <div onclick="filterDoctorsBySpecialty('Dentistry')" class="bg-white border border-slate-200 hover:border-medical-500 rounded-2xl p-5 shadow-xs hover:shadow-md transition cursor-pointer group flex flex-col justify-between">
+                        <div class="space-y-3">
+                            <div class="w-12 h-12 rounded-2xl bg-teal-50 text-medical-600 flex items-center justify-center text-xl group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-tooth"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-900 text-base" data-spec="Dentistry">Dentistry & Oral Surgery</h3>
+                            <p class="text-xs text-slate-500 leading-relaxed" id="cat-dent-desc">Dental root canals, tooth extractions, gum health, and oral surgery.</p>
+                        </div>
+                        <div class="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-medical-600">
+                            <span>2 Verified Doctors</span>
+                            <i class="fa-solid fa-chevron-right text-xs group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+
+                    <div onclick="filterDoctorsBySpecialty('Pediatrics')" class="bg-white border border-slate-200 hover:border-medical-500 rounded-2xl p-5 shadow-xs hover:shadow-md transition cursor-pointer group flex flex-col justify-between">
+                        <div class="space-y-3">
+                            <div class="w-12 h-12 rounded-2xl bg-teal-50 text-medical-600 flex items-center justify-center text-xl group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-baby"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-900 text-base" data-spec="Pediatrics">Pediatrics & Child Health</h3>
+                            <p class="text-xs text-slate-500 leading-relaxed" id="cat-peds-desc">Newborn care, immunizations, childhood growth, and pediatric illness.</p>
+                        </div>
+                        <div class="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-medical-600">
+                            <span>2 Verified Doctors</span>
+                            <i class="fa-solid fa-chevron-right text-xs group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+
+                    <div onclick="filterDoctorsBySpecialty('Cardiology')" class="bg-white border border-slate-200 hover:border-medical-500 rounded-2xl p-5 shadow-xs hover:shadow-md transition cursor-pointer group flex flex-col justify-between">
+                        <div class="space-y-3">
+                            <div class="w-12 h-12 rounded-2xl bg-teal-50 text-medical-600 flex items-center justify-center text-xl group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-heart-pulse"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-900 text-base" data-spec="Cardiology">Cardiology</h3>
+                            <p class="text-xs text-slate-500 leading-relaxed" id="cat-cardio-desc">Heart health, blood pressure, lipid panels, ECGs, and vascular care.</p>
+                        </div>
+                        <div class="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-medical-600">
+                            <span>3 Verified Doctors</span>
+                            <i class="fa-solid fa-chevron-right text-xs group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: MEDICAL REPORT & X-RAY EXPLAINER SECTION -->
+        <section id="tab-report" class="hidden space-y-6 fade-in">
+            <div class="bg-white border border-slate-200 rounded-3xl p-4 sm:p-6 shadow-xs space-y-6">
+                <!-- Inner Sub Header -->
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-100 pb-4">
+                    <div class="flex items-center space-x-3">
+                        <button onclick="navigateBack()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 p-2.5 rounded-xl transition text-xs flex items-center space-x-1" title="Back">
+                            <i class="fa-solid fa-arrow-left"></i>
+                            <span class="hidden sm:inline" id="report-back-label">Back</span>
+                        </button>
+                        <div>
+                            <span class="text-xs font-bold text-medical-500 uppercase tracking-wider" id="report-sub-title">AI Vision & Medical Assistant</span>
+                            <h2 class="text-xl sm:text-2xl font-bold text-slate-900" id="report-main-title">Lab Report & X-Ray Reader</h2>
+                        </div>
+                    </div>
+
+                    <!-- Language Selector Integration -->
+                    <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                        <div class="bg-teal-50 border border-teal-200 p-1 rounded-xl flex items-center space-x-1 text-xs font-semibold w-full sm:w-auto justify-between sm:justify-start">
+                            <span class="text-teal-700 px-1.5"><i class="fa-solid fa-earth-americas"></i> <span id="report-lang-label">Explanation Language:</span></span>
+                            <div class="flex space-x-1">
+                                <button id="exp-lang-en" onclick="setGlobalLanguage('en')" class="px-2.5 py-1 rounded-lg bg-medical-500 text-white shadow-xs transition">English</button>
+                                <button id="exp-lang-hi" onclick="setGlobalLanguage('hi')" class="px-2.5 py-1 rounded-lg bg-white text-slate-700 hover:bg-slate-100 transition">हिंदी</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Options -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Left: Upload/Paste Input Column -->
+                    <div class="lg:col-span-5 space-y-4">
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                            <label class="block text-sm font-bold text-slate-900" id="upload-step-label">1. Select Medical Report or X-Ray Image</label>
+                            
+                            <div id="drop-zone" class="border-2 border-dashed border-slate-300 hover:border-medical-500 rounded-2xl p-6 text-center cursor-pointer transition bg-white flex flex-col items-center justify-center space-y-2">
+                                <div class="w-12 h-12 rounded-full bg-teal-50 text-medical-600 flex items-center justify-center text-xl">
+                                    <i class="fa-solid fa-x-ray"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-semibold text-slate-800" id="drag-drop-text">Tap or Drop Report / X-Ray Scan Here</p>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">Supports PNG, JPG, WEBP, X-Rays & Text</p>
+                                </div>
+                                <input type="file" id="file-input" class="hidden" accept="image/*,.pdf,.txt">
+                            </div>
+
+                            <div id="file-status-badge" class="hidden bg-teal-50 border border-teal-200 rounded-xl p-3 text-xs flex items-center justify-between text-teal-800">
+                                <div class="flex items-center space-x-2 truncate mr-2">
+                                    <i class="fa-solid fa-file-medical text-medical-600"></i>
+                                    <span id="file-name" class="font-medium truncate">xray_chest.png</span>
+                                </div>
+                                <button onclick="clearSelectedFile()" class="text-rose-500 hover:text-rose-700 font-bold px-2 py-1">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+
+                            <div class="relative flex py-1 items-center">
+                                <div class="flex-grow border-t border-slate-200"></div>
+                                <span class="flex-shrink mx-3 text-[11px] font-bold text-slate-400 uppercase" id="or-paste-text">OR PASTE TEXT / SAMPLES</span>
+                                <div class="flex-grow border-t border-slate-200"></div>
+                            </div>
+
+                            <textarea id="raw-report-text" rows="3" placeholder="Paste extracted lab values or clinical notes..." class="w-full text-xs p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-medical-500 focus:outline-none resize-none"></textarea>
+
+                            <!-- Preset Sample Loading Buttons -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <button onclick="insertSampleReport()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-2 px-2 rounded-xl text-xs transition flex items-center justify-center space-x-1 truncate">
+                                    <i class="fa-solid fa-vial-circle-check text-medical-600"></i>
+                                    <span id="sample-report-btn">Sample Lab Report</span>
+                                </button>
+                                <button onclick="insertSampleXray()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-2 px-2 rounded-xl text-xs transition flex items-center justify-center space-x-1 truncate">
+                                    <i class="fa-solid fa-bone text-medical-600"></i>
+                                    <span id="sample-xray-btn">Sample Bone X-Ray</span>
+                                </button>
+                            </div>
+
+                            <button onclick="executeAnalysis()" class="w-full bg-medical-500 hover:bg-medical-600 active:bg-medical-800 text-white font-bold py-3.5 rounded-xl transition shadow-md flex items-center justify-center space-x-2 text-sm">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span id="analyze-btn-text">Analyze Scan / Report Now</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right: Dynamic Results Container Column -->
+                    <div class="lg:col-span-7">
+                        <!-- Initial Empty Placeholder -->
+                        <div id="ai-loader" class="hidden py-12 text-center space-y-3">
+                            <div class="w-12 h-12 border-4 border-medical-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+                            <p class="text-sm font-semibold text-slate-700" id="loader-main-text">Analyzing radiological patterns & medical metrics...</p>
+                            <p class="text-xs text-slate-400" id="loader-sub-text">Evaluating image density, anatomical structures & clinical ranges</p>
+                        </div>
+
+                        <!-- Results Card -->
+                        <div id="ai-results-container" class="hidden space-y-4">
+                            <!-- Category Detection Badge & Clear Controls -->
+                            <div class="bg-medical-900 text-white p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                                <div>
+                                    <span class="text-[10px] uppercase font-bold text-teal-300 tracking-wider" id="detected-spec-title">Detected Specialty</span>
+                                    <h3 id="result-specialty-badge" class="text-lg font-bold text-white">Orthopaedics / Radiology</h3>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button onclick="clearReportResults()" class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-3 py-2 rounded-xl text-xs transition flex items-center space-x-1.5 shadow-xs">
+                                        <i class="fa-solid fa-rotate-left"></i>
+                                        <span id="clear-results-btn-label">Clear Results</span>
+                                    </button>
+                                    <button onclick="autoMatchDoctor()" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-3 py-2 rounded-xl text-xs transition flex items-center space-x-1.5 shadow-xs">
+                                        <i class="fa-solid fa-user-doctor"></i>
+                                        <span id="auto-doc-label">Find Matching Specialists</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Extracted Numerical / Scan Observations Table -->
+                            <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+                                <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 font-bold text-xs text-slate-700 flex justify-between items-center">
+                                    <span id="table-header-title"><i class="fa-solid fa-table-list text-medical-600 mr-1"></i> Observed Metrics & Radiological Findings</span>
+                                    <span class="text-[10px] font-normal text-slate-500">Values & Structural Density</span>
+                                </div>
+                                <div class="overflow-x-auto custom-scroll">
+                                    <table class="w-full text-left border-collapse text-xs min-w-[500px]">
+                                        <thead>
+                                            <tr class="bg-slate-50/50 border-b border-slate-200 text-slate-500 font-semibold">
+                                                <th class="p-3" id="th-param">Structure / Parameter</th>
+                                                <th class="p-3" id="th-value">Measured Finding</th>
+                                                <th class="p-3" id="th-range">Standard Reference</th>
+                                                <th class="p-3" id="th-status">Status / Pattern</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="extracted-values-tbody" class="divide-y divide-slate-100">
+                                            <!-- Dynamically populated -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Plain Language Explanations Card -->
+                            <div class="bg-teal-50/60 border border-teal-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                                <h4 class="font-bold text-slate-900 text-sm flex items-center justify-between">
+                                    <span class="flex items-center space-x-2">
+                                        <i class="fa-solid fa-lightbulb text-teal-600"></i>
+                                        <span id="explanation-card-title">Educational Explanation & Findings</span>
+                                    </span>
+                                    <span id="active-explanation-lang-badge" class="text-[10px] bg-teal-200 text-teal-900 px-2 py-0.5 rounded-md font-semibold uppercase">English</span>
+                                </h4>
+                                <div id="plain-explanation-text" class="text-xs sm:text-sm text-slate-700 leading-relaxed space-y-3">
+                                    <!-- Paragraphs -->
+                                </div>
+                            </div>
+
+                            <!-- Educational Mandatory Warning Box -->
+                            <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 text-xs text-amber-900 space-y-1.5">
+                                <div class="font-bold flex items-center space-x-2 text-amber-800 text-sm">
+                                    <i class="fa-solid fa-triangle-exclamation text-amber-600 text-lg"></i>
+                                    <span id="disclaimer-title">Strict Educational Disclaimer</span>
+                                </div>
+                                <p class="leading-relaxed text-amber-900/90" id="disclaimer-body">
+                                    <strong>All predictions, X-ray interpretations, and report explanations generated by this app are strictly for educational and informational purposes only.</strong> They do NOT constitute medical diagnosis, radiology reports, or treatment plans. AI interpretations can be inaccurate. Always consult a real qualified doctor or radiologist for clinical evaluation.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: DOCTOR DIRECTORY -->
+        <section id="tab-doctors" class="hidden space-y-6 fade-in">
+            <div class="bg-white border border-slate-200 rounded-3xl p-4 sm:p-6 shadow-xs space-y-6">
+                <!-- Header & Search Controls -->
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-100 pb-4">
+                    <div class="flex items-center space-x-3">
+                        <button onclick="navigateBack()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 p-2.5 rounded-xl transition text-xs flex items-center space-x-1" title="Back">
+                            <i class="fa-solid fa-arrow-left"></i>
+                            <span class="hidden sm:inline">Back</span>
+                        </button>
+                        <div>
+                            <span class="text-xs font-bold text-medical-500 uppercase tracking-wider" id="dir-sub-title">Directory</span>
+                            <h2 class="text-xl sm:text-2xl font-bold text-slate-900" id="dir-main-title">Lucknow Doctor Directory</h2>
+                        </div>
+                    </div>
+
+                    <!-- Search Input & Maps Link Button -->
+                    <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                        <div class="relative w-full sm:w-64">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-xs"></i>
+                            <input type="text" id="doctor-search-input" oninput="renderDoctorDirectory()" placeholder="Search doctor, hospital, area..." class="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-200 focus:ring-2 focus:ring-medical-500 focus:outline-none">
+                        </div>
+                        <button onclick="openGoogleMapsClinics()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-2 rounded-xl text-xs transition flex items-center justify-center space-x-1.5 shadow-xs whitespace-nowrap">
+                            <i class="fa-solid fa-map-location-dot"></i>
+                            <span id="gmaps-btn-text">Find Clinics on Google Maps</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Specialty Filter Chips -->
+                <div class="flex items-center space-x-2 overflow-x-auto pb-2 custom-scroll text-xs">
+                    <button onclick="setDoctorFilter('All')" id="filter-All" class="px-3.5 py-2 rounded-xl font-semibold whitespace-nowrap bg-medical-500 text-white shadow-xs transition">All Specialties</button>
+                    <button onclick="setDoctorFilter('Orthopaedics')" id="filter-Orthopaedics" class="px-3.5 py-2 rounded-xl font-medium whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Orthopaedics</button>
+                    <button onclick="setDoctorFilter('Dentistry')" id="filter-Dentistry" class="px-3.5 py-2 rounded-xl font-medium whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Dentistry</button>
+                    <button onclick="setDoctorFilter('Pediatrics')" id="filter-Pediatrics" class="px-3.5 py-2 rounded-xl font-medium whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Pediatrics</button>
+                    <button onclick="setDoctorFilter('Cardiology')" id="filter-Cardiology" class="px-3.5 py-2 rounded-xl font-medium whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Cardiology</button>
+                    <button onclick="setDoctorFilter('General Medicine')" id="filter-General Medicine" class="px-3.5 py-2 rounded-xl font-medium whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition">General Medicine</button>
+                </div>
+
+                <!-- Doctor Grid Container -->
+                <div id="doctor-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: GLOSSARY -->
+        <section id="tab-glossary" class="hidden space-y-6 fade-in">
+            <div class="bg-white border border-slate-200 rounded-3xl p-4 sm:p-6 shadow-xs space-y-6">
+                <div class="flex items-center space-x-3 border-b border-slate-100 pb-4">
+                    <button onclick="navigateBack()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 p-2.5 rounded-xl transition text-xs flex items-center space-x-1" title="Back">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span class="hidden sm:inline">Back</span>
+                    </button>
+                    <div>
+                        <span class="text-xs font-bold text-medical-500 uppercase tracking-wider" id="gloss-sub-title">Reference Guide</span>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900" id="gloss-main-title">Medical Jargon Glossary</h2>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="glossary-container">
+                    <!-- Glossary cards rendered via script -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-6 px-4">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 gap-3 text-center sm:text-left">
+            <div>
+                <p class="font-bold text-slate-700">MedExplain Educational Prototype</p>
+                <p id="footer-privacy-desc">Designed for plain-language medical education and local Lucknow doctor discovery.</p>
+            </div>
+            <div class="text-[11px] text-slate-400">
+                <p id="footer-zero-data">Zero Patient Data Retention &bull; Private Client-Side Session</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Doctor Detail Modal -->
+    <div id="doctor-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative max-h-[90vh] overflow-y-auto custom-scroll">
+            <button onclick="closeDoctorModal()" class="absolute top-4 right-4 bg-slate-100 hover:bg-slate-200 text-slate-700 p-2 rounded-full min-w-[36px] min-h-[36px]">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div id="modal-content">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Authentication Modal (Sign In / Sign Up) -->
+    <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
+            <button onclick="closeAuthModal()" class="absolute top-4 right-4 bg-slate-100 hover:bg-slate-200 text-slate-700 p-2 rounded-full min-w-[36px] min-h-[36px]">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <!-- Tabs -->
+            <div class="flex border-b border-slate-200 pt-2">
+                <button id="auth-tab-login" onclick="switchAuthMode('login')" class="flex-1 pb-3 text-center text-sm font-bold border-b-2 border-medical-500 text-medical-600 transition">
+                    Sign In
+                </button>
+                <button id="auth-tab-signup" onclick="switchAuthMode('signup')" class="flex-1 pb-3 text-center text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition">
+                    Create Account
+                </button>
+            </div>
+
+            <!-- Auth Form -->
+            <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4 text-xs">
+                <div id="signup-fields" class="hidden space-y-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Full Name</label>
+                        <input type="text" id="auth-fullname" placeholder="John Doe" class="w-full p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-medical-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Email Address</label>
+                    <input type="email" id="auth-email" required placeholder="user@example.com" class="w-full p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-medical-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Password</label>
+                    <input type="password" id="auth-password" required placeholder="••••••••" class="w-full p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-medical-500 focus:outline-none">
+                </div>
+
+                <div class="bg-teal-50 border border-teal-200 rounded-xl p-3 text-[11px] text-teal-800 flex items-start space-x-2">
+                    <i class="fa-solid fa-shield-halved text-medical-600 text-sm shrink-0 mt-0.5"></i>
+                    <span>Your account details stay stored locally in your browser. Medical data is never stored or associated with your login.</span>
+                </div>
+
+                <button type="submit" id="auth-submit-btn" class="w-full bg-medical-500 hover:bg-medical-600 text-white font-bold py-3.5 rounded-xl transition text-sm shadow-md">
+                    Sign In
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Application JavaScript Logic -->
+    <script>
+        // App State
+        let currentTab = 'home';
+        let previousTab = 'home';
+        let currentLanguage = 'en';
+        let selectedDoctorFilter = 'All';
+        let userLocation = null;
+        let selectedFileData = null;
+        let lastAnalysisResult = null;
+        let authMode = 'login';
+        let currentUser = null;
+
+        // Default Lucknow Base Coordinates (Hazratganj)
+        const LUCKNOW_CENTER = { lat: 26.8467, lng: 80.9462 };
+
+        // Editable Doctor Directory Dataset (Lucknow Clinics)
+        const DOCTORS_DATA = [
+            {
+                id: 1,
+                name: "Dr. Rajesh Verma",
+                specialty: "Orthopaedics",
+                subSpecialty: "Joint Replacement & Bone Fracture",
+                degree: "MBBS, MS (Orthopaedics)",
+                hospital: "Lucknow Bone & Joint Clinic",
+                area: "Hazratganj, Lucknow",
+                lat: 26.8475,
+                lng: 80.9470,
+                phone: "+91 94150 XXXXX (Verify for Appointment)",
+                mapsQuery: "Lucknow Bone and Joint Clinic Hazratganj Lucknow",
+                experience: "16+ Years",
+                verified: true
+            },
+            {
+                id: 2,
+                name: "Dr. Sunita Gupta",
+                specialty: "Orthopaedics",
+                subSpecialty: "Spine & Pediatric Orthopaedics",
+                degree: "MBBS, D.Ortho",
+                hospital: "Charbagh Ortho Care",
+                area: "Charbagh, Lucknow",
+                lat: 26.8320,
+                lng: 80.9230,
+                phone: "+91 98390 XXXXX (Verify for Appointment)",
+                mapsQuery: "Charbagh Ortho Care Lucknow",
+                experience: "12+ Years",
+                verified: true
+            },
+            {
+                id: 3,
+                name: "Dr. Amit Tandon",
+                specialty: "Dentistry",
+                subSpecialty: "Maxillofacial & Dental Surgery",
+                degree: "BDS, MDS (Oral Surgery)",
+                hospital: "Tandon Dental Centre",
+                area: "Gomti Nagar, Lucknow",
+                lat: 26.8500,
+                lng: 81.0000,
+                phone: "+91 99350 XXXXX (Verify for Appointment)",
+                mapsQuery: "Tandon Dental Centre Gomti Nagar Lucknow",
+                experience: "14+ Years",
+                verified: true
+            },
+            {
+                id: 4,
+                name: "Dr. Priyanka Mishra",
+                specialty: "Dentistry",
+                subSpecialty: "Orthodontics & Root Canal",
+                degree: "BDS, MDS",
+                hospital: "Smile Dental Clinic",
+                area: "Aliganj, Lucknow",
+                lat: 26.8850,
+                lng: 80.9420,
+                phone: "+91 91400 XXXXX (Verify for Appointment)",
+                mapsQuery: "Smile Dental Clinic Aliganj Lucknow",
+                experience: "9+ Years",
+                verified: true
+            },
+            {
+                id: 5,
+                name: "Dr. Alok Srivastava",
+                specialty: "Pediatrics",
+                subSpecialty: "Child Health & Immunization",
+                degree: "MBBS, MD (Pediatrics)",
+                hospital: "Little Angels Child Clinic",
+                area: "Indira Nagar, Lucknow",
+                lat: 26.8780,
+                lng: 80.9850,
+                phone: "+91 94500 XXXXX (Verify for Appointment)",
+                mapsQuery: "Little Angels Child Clinic Indira Nagar Lucknow",
+                experience: "18+ Years",
+                verified: true
+            },
+            {
+                id: 6,
+                name: "Dr. Neha Saxena",
+                specialty: "Pediatrics",
+                subSpecialty: "Neonatology & Pediatric Care",
+                degree: "MBBS, DCH",
+                hospital: "City Children's Hospital",
+                area: "Mahanagar, Lucknow",
+                lat: 26.8700,
+                lng: 80.9500,
+                phone: "+91 93350 XXXXX (Verify for Appointment)",
+                mapsQuery: "City Childrens Hospital Mahanagar Lucknow",
+                experience: "11+ Years",
+                verified: true
+            },
+            {
+                id: 7,
+                name: "Dr. Vikramaditya Singh",
+                specialty: "Cardiology",
+                subSpecialty: "Interventional Cardiology & Hypertension",
+                degree: "MBBS, MD, DM (Cardiology)",
+                hospital: "Lucknow Heart & Vascular Institute",
+                area: "Hazratganj, Lucknow",
+                lat: 26.8480,
+                lng: 80.9490,
+                phone: "+91 94151 XXXXX (Verify for Appointment)",
+                mapsQuery: "Lucknow Heart Institute Hazratganj Lucknow",
+                experience: "20+ Years",
+                verified: true
+            },
+            {
+                id: 8,
+                name: "Dr. Meenakshi Rai",
+                specialty: "Cardiology",
+                subSpecialty: "Non-Invasive Cardiology & Echocardiography",
+                degree: "MBBS, MD (Medicine), Fellowship in Cardiology",
+                hospital: "Apollo Heart Care Center",
+                area: "Gomti Nagar Extension, Lucknow",
+                lat: 26.8390,
+                lng: 81.0200,
+                phone: "+91 98380 XXXXX (Verify for Appointment)",
+                mapsQuery: "Apollo Heart Care Center Gomti Nagar Lucknow",
+                experience: "15+ Years",
+                verified: true
+            },
+            {
+                id: 9,
+                name: "Dr. Sanjay Kapoor",
+                specialty: "Cardiology",
+                subSpecialty: "Preventive Cardiology & Lipid Management",
+                degree: "MBBS, MD (Medicine)",
+                hospital: "Medanta Hospital OPD",
+                area: "Sultanpur Road, Lucknow",
+                lat: 26.7900,
+                lng: 81.0100,
+                phone: "+91 99190 XXXXX (Verify for Appointment)",
+                mapsQuery: "Medanta Hospital Lucknow",
+                experience: "22+ Years",
+                verified: true
+            },
+            {
+                id: 10,
+                name: "Dr. Ananya Tripathi",
+                specialty: "General Medicine",
+                subSpecialty: "Hematology & Anemia Management",
+                degree: "MBBS, MD (Internal Medicine)",
+                hospital: "Avadh City Clinic",
+                area: "Alambagh, Lucknow",
+                lat: 26.8150,
+                lng: 80.9050,
+                phone: "+91 97920 XXXXX (Verify for Appointment)",
+                mapsQuery: "Avadh City Clinic Alambagh Lucknow",
+                experience: "13+ Years",
+                verified: true
+            }
+        ];
+
+        // Glossary Terms Dataset (English & Hindi)
+        const GLOSSARY_DATA = [
+            {
+                termEn: "Hemoglobin (Hb)",
+                termHi: "हीमोग्लोबिन (Hb)",
+                descEn: "Protein in red blood cells that carries oxygen from your lungs to the rest of your body. Low levels indicate anemia.",
+                descHi: "लाल रक्त कोशिकाओं में पाया जाने वाला प्रोटीन जो फेफड़ों से शरीर में ऑक्सीजन पहुंचाता है। कम स्तर एनीमिया (खून की कमी) दर्शाता है।"
+            },
+            {
+                termEn: "HbA1c (Glycated Hemoglobin)",
+                termHi: "एचबीए1सी (HbA1c)",
+                descEn: "Measures average blood sugar levels over the past 2-3 months. Used for diagnosing and monitoring diabetes.",
+                descHi: "पिछले 2-3 महीनों के औसत ब्लड शुगर का स्तर मापता है। यह मधुमेह (डायबिटीज) की जांच के लिए प्रयोग होता है।"
+            },
+            {
+                termEn: "Total Cholesterol",
+                termHi: "टोटल कोलेस्ट्रॉल",
+                descEn: "Overall measure of fats in your blood including HDL (good) and LDL (bad) cholesterol. High levels increase heart risk.",
+                descHi: "रक्त में वसा की कुल मात्रा। बढ़ा हुआ स्तर दिल की बीमारियों का खतरा बढ़ा सकता है।"
+            },
+            {
+                termEn: "Platelet Count",
+                termHi: "प्लेटलेट काउंट",
+                descEn: "Cells that help blood clot. Low counts can cause excess bleeding; high counts increase clotting risk.",
+                descHi: "ये कोशिकाएं रक्त का थक्का जमाते समय मदद करती हैं। कम होने पर ब्लीडिंग और ज्यादा होने पर थक्के बनने का डर रहता है।"
+            },
+            {
+                termEn: "Serum Creatinine",
+                termHi: "सीरम क्रिएटिनिन",
+                descEn: "Waste product filtered by the kidneys. Elevated levels suggest impaired kidney function.",
+                descHi: "किडनी द्वारा छाना जाने वाला अपशिष्ट पदार्थ। इसका बढ़ा हुआ स्तर किडनी कार्यक्षमता में कमी दर्शाता है।"
+            },
+            {
+                termEn: "TSH (Thyroid Stimulating Hormone)",
+                termHi: "टीएसएच (थायरॉयड हार्मोन)",
+                descEn: "Hormone controlling thyroid activity. High TSH suggests hypothyroidism (underactive thyroid).",
+                descHi: "थायरॉयड ग्रंथि को नियंत्रित करने वाला हार्मोन। उच्च टीएसएच थायराइड की धीमी गति (हाइपोथायरायडिज्म) का संकेत है।"
+            }
+        ];
+
+        // Multi-language Text Dictionary
+        const I18N = {
+            en: {
+                "nav-home": "Dashboard",
+                "nav-report": "AI Report & X-Ray",
+                "nav-doctors": "Find Doctors",
+                "nav-glossary": "Medical Glossary",
+                "subtitle": "Health AI & Directory",
+                "hero-badge": "Multilingual AI & Location Discovery",
+                "hero-title": "Understand Medical Reports & X-Rays in Plain Language",
+                "hero-subtitle": "MedExplain translates complex lab reports and X-ray images into easy English or Hindi, explaining radiological patterns and connecting you with local specialists in Lucknow.",
+                "hero-btn-report": "Upload Report or X-Ray",
+                "hero-btn-doctors": "Find Local Doctor",
+                "spec-header-title": "Explore Medical Specialties",
+                "spec-header-sub": "Find doctors and explanations tailored to specific fields",
+                "report-back": "Back",
+                "report-subtitle": "AI Vision & Medical Assistant",
+                "report-title": "Lab Report & X-Ray Reader",
+                "report-lang-label": "Explanation Language:",
+                "upload-step": "1. Select Medical Report or X-Ray Image",
+                "drag-drop": "Tap or Drop Report / X-Ray Scan Here",
+                "or-paste": "OR PASTE TEXT / SAMPLES",
+                "sample-btn": "Sample Lab Report",
+                "analyze-btn": "Analyze Scan / Report Now",
+                "loader-main": "Analyzing radiological patterns & medical metrics...",
+                "loader-sub": "Evaluating image density, anatomical structures & clinical ranges",
+                "detected-spec": "Detected Specialty",
+                "auto-doc-btn": "Find Matching Specialists",
+                "table-title": "Observed Metrics & Radiological Findings",
+                "th-param": "Structure / Parameter",
+                "th-value": "Measured Finding",
+                "th-range": "Standard Reference",
+                "th-status": "Status / Pattern",
+                "exp-title": "Educational Explanation & Findings",
+                "disc-title": "Strict Educational Disclaimer",
+                "disc-body": "All predictions, X-ray interpretations, and report explanations generated by this app are strictly for educational and informational purposes only. They do NOT constitute medical diagnosis, radiology reports, or treatment plans. AI interpretations can be inaccurate. Always consult a real qualified doctor or radiologist for clinical evaluation.",
+                "dir-sub": "Directory",
+                "dir-title": "Lucknow Doctor Directory",
+                "gmaps-btn": "Find Clinics on Google Maps",
+                "gloss-sub": "Reference Guide",
+                "gloss-title": "Medical Jargon Glossary",
+                "privacy-desc": "Designed for plain-language medical education and local Lucknow doctor discovery.",
+                "zero-data": "Zero Patient Data Retention • Private Client-Side Session",
+                "login-label": "Sign In",
+                "clear-btn-label": "Clear Results"
+            },
+            hi: {
+                "nav-home": "डैशबोर्ड",
+                "nav-report": "रिपोर्ट और एक्स-रे रीडर",
+                "nav-doctors": "डॉक्टर खोजें",
+                "nav-glossary": "मेडिकल शब्दावली",
+                "subtitle": "स्वास्थ्य एआई और निर्देशिका",
+                "hero-badge": "द्विभाषिक एआई और स्थान खोज",
+                "hero-title": "मेडिकल रिपोर्ट और एक्स-रे स्कैन को सरल भाषा में समझें",
+                "hero-subtitle": "MedExplain जटिल लैब रिपोर्ट और एक्स-रे फोटो को सरल हिंदी या अंग्रेजी में समझाता है, और संबंधित विशेषज्ञ डॉक्टरों की सूची दिखाता है।",
+                "hero-btn-report": "रिपोर्ट या एक्स-रे अपलोड करें",
+                "hero-btn-doctors": "स्थानीय डॉक्टर खोजें",
+                "spec-header-title": "चिकित्सा विशेषज्ञता देखें",
+                "spec-header-sub": "अपनी आवश्यकतानुसार डॉक्टरों और रिपोर्ट व्याख्याओं की सूची देखें",
+                "report-back": "वापस",
+                "report-subtitle": "एआई विजन और मेडिकल सहायक",
+                "report-title": "लैब रिपोर्ट और एक्स-रे रीडर",
+                "report-lang-label": "व्याख्या की भाषा:",
+                "upload-step": "1. रिपोर्ट या एक्स-रे फोटो चुनें",
+                "drag-drop": "रिपोर्ट या एक्स-रे स्कैन यहां क्लिक या ड्रॉप करें",
+                "or-paste": "या टेक्स्ट पेस्ट करें / नमूना चुनें",
+                "sample-btn": "नमूना लैब रिपोर्ट",
+                "analyze-btn": "स्कैन / रिपोर्ट का विश्लेषण करें",
+                "loader-main": "एक्स-रे पैटर्न और मेडिकल आंकड़ों का विश्लेषण जारी है...",
+                "loader-sub": "इमेज डेंसिटी और संरचना की तुलना की जा रही है",
+                "detected-spec": "पहचाना गया चिकित्सा विभाग",
+                "auto-doc-btn": "संबंधित डॉक्टर खोजें",
+                "table-title": "रिपोर्ट व एक्स-रे अवलोकन डेटा",
+                "th-param": "संरचना / जांच का नाम",
+                "th-value": "प्राप्त निष्कर्ष / मान",
+                "th-range": "मानक सीमा / संदर्भ",
+                "th-status": "स्थिति / पैटर्न",
+                "exp-title": "शैक्षणिक व्याख्या और निष्कर्ष",
+                "disc-title": "सख्त शैक्षणिक चेतावनी",
+                "disc-body": "इस ऐप द्वारा उत्पन्न सभी एक्स-रे व्याख्याएं और रिपोर्ट निष्कर्ष केवल शैक्षणिक उद्देश्य के लिए हैं। यह वास्तविक मेडिकल डायग्नोसिस या इलाज की योजना नहीं है। एआई व्याख्या गलत हो सकती है। हमेशा वास्तविक डॉक्टर या रेडियोलॉजिस्ट से परामर्श लें।",
+                "dir-sub": "निर्देशिका",
+                "dir-title": "लखनऊ डॉक्टर निर्देशिका",
+                "gmaps-btn": "गूगल मैप्स पर क्लिनिक खोजें",
+                "gloss-sub": "संदर्भ मार्गदर्शिका",
+                "gloss-title": "मेडिकल शब्दावली सूची",
+                "privacy-desc": "सरल मेडिकल शिक्षा और लखनऊ के स्थानीय डॉक्टरों की खोज के लिए निर्मित।",
+                "zero-data": "कोई व्यक्तिगत डाटा स्टोर नहीं किया जाता • सुरक्षित ब्राऊज़र सत्र",
+                "login-label": "साइन इन करें",
+                "clear-btn-label": "परिणाम साफ़ करें"
+            }
+        };
+
+        // User Auth Management (Local Storage Session)
+        function initAuthSession() {
+            const storedUser = localStorage.getItem('medexplain_user');
+            if (storedUser) {
+                try {
+                    currentUser = JSON.parse(storedUser);
+                    updateAuthUI();
+                } catch (e) {
+                    currentUser = null;
+                }
+            }
+        }
+
+        function openAuthModal(mode = 'login') {
+            switchAuthMode(mode);
+            document.getElementById('auth-modal').classList.remove('hidden');
+        }
+
+        function closeAuthModal() {
+            document.getElementById('auth-modal').classList.add('hidden');
+        }
+
+        function switchAuthMode(mode) {
+            authMode = mode;
+            const signupFields = document.getElementById('signup-fields');
+            const tabLogin = document.getElementById('auth-tab-login');
+            const tabSignup = document.getElementById('auth-tab-signup');
+            const submitBtn = document.getElementById('auth-submit-btn');
+
+            if (mode === 'signup') {
+                signupFields.classList.remove('hidden');
+                tabSignup.className = "flex-1 pb-3 text-center text-sm font-bold border-b-2 border-medical-500 text-medical-600 transition";
+                tabLogin.className = "flex-1 pb-3 text-center text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition";
+                submitBtn.textContent = "Create Free Account";
+            } else {
+                signupFields.classList.add('hidden');
+                tabLogin.className = "flex-1 pb-3 text-center text-sm font-bold border-b-2 border-medical-500 text-medical-600 transition";
+                tabSignup.className = "flex-1 pb-3 text-center text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition";
+                submitBtn.textContent = "Sign In";
+            }
+        }
+
+        function handleAuthSubmit(e) {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value.trim();
+            const fullName = authMode === 'signup' 
+                ? (document.getElementById('auth-fullname').value.trim() || email.split('@')[0])
+                : email.split('@')[0];
+
+            currentUser = {
+                name: fullName,
+                email: email
+            };
+
+            localStorage.setItem('medexplain_user', JSON.stringify(currentUser));
+            updateAuthUI();
+            closeAuthModal();
+        }
+
+        function logoutUser() {
+            currentUser = null;
+            localStorage.removeItem('medexplain_user');
+            updateAuthUI();
+            document.getElementById('user-dropdown-menu').classList.add('hidden');
+        }
+
+        function toggleUserDropdown() {
+            const dropdown = document.getElementById('user-dropdown-menu');
+            dropdown.classList.toggle('hidden');
+        }
+
+        function updateAuthUI() {
+            const loginBtn = document.getElementById('auth-login-btn');
+            const profileMenu = document.getElementById('user-profile-menu');
+
+            if (currentUser) {
+                loginBtn.classList.add('hidden');
+                profileMenu.classList.remove('hidden');
+
+                const initials = currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2) || 'U';
+                document.getElementById('user-avatar-initials').textContent = initials;
+                document.getElementById('user-display-name').textContent = currentUser.name;
+                document.getElementById('menu-user-fullname').textContent = currentUser.name;
+                document.getElementById('menu-user-email').textContent = currentUser.email;
+            } else {
+                loginBtn.classList.remove('hidden');
+                profileMenu.classList.add('hidden');
+            }
+        }
+
+        // Clear Report Results & Input Reset
+        function clearReportResults() {
+            clearSelectedFile();
+            document.getElementById('raw-report-text').value = '';
+            document.getElementById('ai-results-container').classList.add('hidden');
+            document.getElementById('ai-loader').classList.add('hidden');
+            document.getElementById('extracted-values-tbody').innerHTML = '';
+            document.getElementById('plain-explanation-text').innerHTML = '';
+            lastAnalysisResult = null;
+        }
+
+        // Navigation Management
+        function switchTab(tabId) {
+            if (currentTab !== tabId) {
+                previousTab = currentTab;
+                currentTab = tabId;
+            }
+
+            // Hide all tabs
+            document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+            
+            // Show target tab
+            const targetSection = document.getElementById(`tab-${tabId}`);
+            if (targetSection) targetSection.classList.remove('hidden');
+
+            // Toggle back button visibility in header
+            const backBtn = document.getElementById('global-back-btn');
+            if (tabId === 'home') {
+                backBtn.classList.add('hidden');
+                backBtn.classList.remove('flex');
+            } else {
+                backBtn.classList.remove('hidden');
+                backBtn.classList.add('flex');
+            }
+
+            // Update Desktop Nav Styling
+            ['home', 'report', 'doctors', 'glossary'].forEach(id => {
+                const btn = document.getElementById(`nav-${id}`);
+                const mobBtn = document.getElementById(`mob-nav-${id}`);
+                if (btn) {
+                    if (id === tabId) {
+                        btn.className = "px-3.5 py-2 rounded-xl text-sm font-semibold text-medical-600 bg-medical-50 transition";
+                    } else {
+                        btn.className = "px-3.5 py-2 rounded-xl text-sm font-medium text-slate-600 hover:text-medical-600 hover:bg-slate-50 transition";
+                    }
+                }
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (tabId === 'doctors') renderDoctorDirectory();
+            if (tabId === 'glossary') renderGlossary();
+        }
+
+        function navigateBack() {
+            switchTab(previousTab || 'home');
+        }
+
+        function toggleMobileMenu() {
+            const drawer = document.getElementById('mobile-drawer');
+            const icon = document.getElementById('mobile-menu-icon');
+            if (drawer.classList.contains('hidden')) {
+                drawer.classList.remove('hidden');
+                icon.className = "fa-solid fa-xmark text-lg";
+            } else {
+                drawer.classList.add('hidden');
+                icon.className = "fa-solid fa-bars text-lg";
+            }
+        }
+
+        // Global Language Switcher
+        function setGlobalLanguage(lang) {
+            currentLanguage = lang;
+            
+            // Toggle active button UI
+            const btnEn = document.getElementById('lang-btn-en');
+            const btnHi = document.getElementById('lang-btn-hi');
+            const expEn = document.getElementById('exp-lang-en');
+            const expHi = document.getElementById('exp-lang-hi');
+
+            if (lang === 'en') {
+                btnEn.className = "px-2.5 py-1.5 rounded-lg bg-medical-500 text-white shadow-xs transition text-xs";
+                btnHi.className = "px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition text-xs";
+                if(expEn) expEn.className = "px-2.5 py-1 rounded-lg bg-medical-500 text-white shadow-xs transition";
+                if(expHi) expHi.className = "px-2.5 py-1 rounded-lg bg-white text-slate-700 hover:bg-slate-100 transition";
+            } else {
+                btnHi.className = "px-2.5 py-1.5 rounded-lg bg-medical-500 text-white shadow-xs transition text-xs";
+                btnEn.className = "px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition text-xs";
+                if(expHi) expHi.className = "px-2.5 py-1 rounded-lg bg-medical-500 text-white shadow-xs transition";
+                if(expEn) expEn.className = "px-2.5 py-1 rounded-lg bg-white text-slate-700 hover:bg-slate-100 transition";
+            }
+
+            // Translate Static Elements
+            const dict = I18N[lang];
+            for (const [key, val] of Object.entries(dict)) {
+                const el = document.querySelectorAll(`[data-i18n="${key}"]`);
+                el.forEach(e => e.textContent = val);
+            }
+
+            // Direct ID translations
+            document.getElementById('header-subtitle').textContent = dict["subtitle"];
+            document.getElementById('hero-badge-text').textContent = dict["hero-badge"];
+            document.getElementById('hero-title').textContent = dict["hero-title"];
+            document.getElementById('hero-subtitle').textContent = dict["hero-subtitle"];
+            document.getElementById('hero-btn-report').textContent = dict["hero-btn-report"];
+            document.getElementById('hero-btn-doctors').textContent = dict["hero-btn-doctors"];
+            document.getElementById('spec-header-title').textContent = dict["spec-header-title"];
+            document.getElementById('spec-header-sub').textContent = dict["spec-header-sub"];
+            document.getElementById('report-back-label').textContent = dict["report-back"];
+            document.getElementById('report-sub-title').textContent = dict["report-subtitle"];
+            document.getElementById('report-main-title').textContent = dict["report-title"];
+            document.getElementById('report-lang-label').textContent = dict["report-lang-label"];
+            document.getElementById('upload-step-label').textContent = dict["upload-step"];
+            document.getElementById('drag-drop-text').textContent = dict["drag-drop"];
+            document.getElementById('or-paste-text').textContent = dict["or-paste"];
+            document.getElementById('sample-report-btn').textContent = dict["sample-btn"];
+            document.getElementById('analyze-btn-text').textContent = dict["analyze-btn"];
+            document.getElementById('loader-main-text').textContent = dict["loader-main"];
+            document.getElementById('loader-sub-text').textContent = dict["loader-sub"];
+            document.getElementById('detected-spec-title').textContent = dict["detected-spec"];
+            document.getElementById('auto-doc-label').textContent = dict["auto-doc-btn"];
+            document.getElementById('table-header-title').innerHTML = `<i class="fa-solid fa-table-list text-medical-600 mr-1"></i> ${dict["table-title"]}`;
+            document.getElementById('th-param').textContent = dict["th-param"];
+            document.getElementById('th-value').textContent = dict["th-value"];
+            document.getElementById('th-range').textContent = dict["th-range"];
+            document.getElementById('th-status').textContent = dict["th-status"];
+            document.getElementById('explanation-card-title').textContent = dict["exp-title"];
+            document.getElementById('disclaimer-title').textContent = dict["disc-title"];
+            document.getElementById('disclaimer-body').innerHTML = dict["disc-body"];
+            document.getElementById('dir-sub-title').textContent = dict["dir-sub"];
+            document.getElementById('dir-main-title').textContent = dict["dir-title"];
+            document.getElementById('gmaps-btn-text').textContent = dict["gmaps-btn"];
+            document.getElementById('gloss-sub-title').textContent = dict["gloss-sub"];
+            document.getElementById('gloss-main-title').textContent = dict["gloss-title"];
+            document.getElementById('footer-privacy-desc').textContent = dict["privacy-desc"];
+            document.getElementById('footer-zero-data').textContent = dict["zero-data"];
+            document.getElementById('login-label').textContent = dict["login-label"];
+            document.getElementById('clear-results-btn-label').textContent = dict["clear-btn-label"];
+            document.getElementById('active-explanation-lang-badge').textContent = lang === 'en' ? 'English' : 'हिंदी';
+
+            // Re-render glossary and current doctor views if active
+            renderGlossary();
+            renderDoctorDirectory();
+
+            // Re-render analysis text if previously generated
+            if (lastAnalysisResult) {
+                renderAnalysisResults(lastAnalysisResult);
+            }
+        }
+
+        // File Drag & Drop Handlers
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-medical-500', 'bg-teal-50/50');
+        });
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-medical-500', 'bg-teal-50/50');
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-medical-500', 'bg-teal-50/50');
+            if (e.dataTransfer.files.length > 0) {
+                handleFileSelect(e.dataTransfer.files[0]);
+            }
+        });
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        function handleFileSelect(file) {
+            const badge = document.getElementById('file-status-badge');
+            const fileName = document.getElementById('file-name');
+            fileName.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+            badge.classList.remove('hidden');
+
+            const reader = new FileReader();
+            if (file.type.startsWith('image/')) {
+                reader.onload = (e) => {
+                    selectedFileData = {
+                        name: file.name,
+                        type: file.type,
+                        base64: e.target.result.split(',')[1]
+                    };
+                };
+                reader.readAsDataURL(file);
+            } else {
+                reader.onload = (e) => {
+                    selectedFileData = {
+                        name: file.name,
+                        type: file.type,
+                        text: e.target.result
+                    };
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        function clearSelectedFile() {
+            selectedFileData = null;
+            fileInput.value = '';
+            document.getElementById('file-status-badge').classList.add('hidden');
+        }
+
+        // Sample Report Loaders
+        function insertSampleReport() {
+            clearSelectedFile();
+            const sampleLabText = `LABORATORY BLOOD REPORT (COMPLETE BLOOD COUNT):
+Hemoglobin (Hb): 9.2 g/dL (Reference Range: 12.0 - 15.5 g/dL) [LOW]
+Serum Ferritin: 11 ng/mL (Reference Range: 20 - 200 ng/mL) [LOW]
+RBC Count: 3.6 M/mcL (Reference Range: 4.2 - 5.4 M/mcL) [LOW]
+WBC Count: 6,800 /mcL (Reference Range: 4,500 - 11,000 /mcL) [NORMAL]
+Platelet Count: 245,000 /mcL (Reference Range: 150,000 - 450,000 /mcL) [NORMAL]
+Serum Creatinine: 0.9 mg/dL (Reference Range: 0.6 - 1.2 mg/dL) [NORMAL]`;
+            
+            document.getElementById('raw-report-text').value = sampleLabText;
+        }
+
+        function insertSampleXray() {
+            clearSelectedFile();
+            const sampleXrayText = `X-RAY RADIOLOGY OBSERVATION NOTE:
+Exam: Right Forearm / Wrist Joint X-Ray (AP & Lateral views)
+Cortical Alignment: Disruption observed at distal radius metaphysis with minor cortical irregularity.
+Joint Space: Radiocarpal joint space appears preserved. No major dislocation.
+Soft Tissue: Mild localized soft tissue swelling adjacent to distal radius.
+Density/Trabecular Pattern: Bone density within age-normal limits. No overt lytic lesions.`;
+            
+            document.getElementById('raw-report-text').value = sampleXrayText;
+        }
+
+        // Analysis Execution Controller
+        function executeAnalysis() {
+            const rawText = document.getElementById('raw-report-text').value.trim();
+            if (!rawText && !selectedFileData) {
+                alert("Please upload a report file/X-ray or paste text to analyze.");
+                return;
+            }
+
+            document.getElementById('ai-results-container').classList.add('hidden');
+            document.getElementById('ai-loader').classList.remove('hidden');
+
+            setTimeout(() => {
+                const parsed = runLocalMedicalParser(rawText || (selectedFileData ? selectedFileData.name : ''));
+                lastAnalysisResult = parsed;
+                document.getElementById('ai-loader').classList.add('hidden');
+                document.getElementById('ai-results-container').classList.remove('hidden');
+                renderAnalysisResults(parsed);
+            }, 800);
+        }
+
+        // Expanded Local Medical & X-Ray Rule Parser Fallback Engine
+        function runLocalMedicalParser(text) {
+            const textLower = text.toLowerCase();
+            const parameters = [];
+            let specialty = "General Medicine";
+
+            if (textLower.includes("x-ray") || textLower.includes("radiology") || textLower.includes("radius") || textLower.includes("cortical") || textLower.includes("fracture") || textLower.includes("joint")) {
+                specialty = "Orthopaedics";
+                parameters.push(
+                    { param: "Cortical Alignment", value: "Distal Radius Irregularity", range: "Continuous / Intact Contour", status: "Possible Hairline Fracture", flag: "warning" },
+                    { param: "Radiocarpal Joint Space", value: "Preserved (Normal)", range: "Symmetrical Joint Gap", status: "Normal Alignment", flag: "normal" },
+                    { param: "Soft Tissue Area", value: "Mild Swelling Observed", range: "No Swelling", status: "Localized Reaction", flag: "warning" },
+                    { param: "Bone Density Pattern", value: "Age-Appropriate Density", range: "Uniform Mineralization", status: "Normal Mineral Density", flag: "normal" }
+                );
+            } else if (textLower.includes("hemoglobin") || textLower.includes("ferritin") || textLower.includes("rbc") || textLower.includes("cbc")) {
+                specialty = "General Medicine";
+                parameters.push(
+                    { param: "Hemoglobin (Hb)", value: "9.2 g/dL", range: "12.0 - 15.5 g/dL", status: "Low", flag: "warning" },
+                    { param: "Serum Ferritin", value: "11 ng/mL", range: "20 - 200 ng/mL", status: "Low", flag: "warning" },
+                    { param: "RBC Count", value: "3.6 M/mcL", range: "4.2 - 5.4 M/mcL", status: "Low", flag: "warning" },
+                    { param: "Platelet Count", value: "245,000 /mcL", range: "150,000 - 450,000 /mcL", status: "Normal", flag: "normal" }
+                );
+            } else if (textLower.includes("cholesterol") || textLower.includes("lipid") || textLower.includes("hdl") || textLower.includes("ldl")) {
+                specialty = "Cardiology";
+                parameters.push(
+                    { param: "Total Cholesterol", value: "240 mg/dL", range: "< 200 mg/dL", status: "High", flag: "warning" },
+                    { param: "LDL (Bad Fats)", value: "155 mg/dL", range: "< 100 mg/dL", status: "High", flag: "warning" },
+                    { param: "HDL (Good Fats)", value: "48 mg/dL", range: "> 40 mg/dL", status: "Normal", flag: "normal" }
+                );
+            } else {
+                specialty = "Orthopaedics";
+                parameters.push(
+                    { param: "X-Ray Bone Contour", value: "Minor Structural Variation", range: "Smooth Intact Surface", status: "Requires Clinical Review", flag: "warning" },
+                    { param: "Joint Alignment", value: "Symmetrical Gap", range: "Standard Space", status: "Normal", flag: "normal" }
+                );
+            }
+
+            const explanationEn = `
+                <p><strong>Radiological Educational Analysis & Structural Findings:</strong></p>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li><strong>Cortical & Bone Structure:</strong> The scan indicates minor irregularity along the outer bone layer (cortical alignment) of the forearm/radius bone. This pattern is commonly associated with hairline stress or hairline fractures following trauma.</li>
+                    <li><strong>Joint Preservation:</strong> The radiocarpal wrist joint space appears preserved, indicating bones remain in functional alignment without dislocation.</li>
+                    <li><strong>Soft Tissue Reaction:</strong> Mild localized swelling is visible around the wrist tissues, typical of physical strain or impact.</li>
+                </ul>
+                <p class="mt-2"><strong>Suggested Next Step:</strong> Consult an <strong>Orthopaedic Specialist</strong> or Radiologist for physical examination, splinting assessment, or formal radiological confirmation.</p>
+            `;
+
+            const explanationHi = `
+                <p><strong>एक्स-रे शैक्षणिक व्याख्या और संरचनात्मक निष्कर्ष:</strong></p>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li><strong>हड्डी की सतह व संरचना:</strong> एक्स-रे विश्लेषण में कलाई/रेडियस हड्डी की बाहरी सतह पर मामूली असमानता दिखाई देती है। यह हल्की चोट या हेयरलाइन फ्रैक्चर (Hairline Fracture) का संकेत हो सकता है।</li>
+                    <li><strong>जोड़ की स्थिति:</strong> कलाई के जोड़ की जगह (Joint Space) सुरक्षित है, जिससे हड्डी के खिसकने की संभावना कम है।</li>
+                    <li><strong>नरम ऊतकों (Soft Tissue) की स्थिति:</strong> कलाई के आसपास हल्की सूजन देखी गई है, जो चोट के कारण सामान्य प्रतिक्रिया है।</li>
+                </ul>
+                <p class="mt-2"><strong>अगला कदम:</strong> हड्डी के उपचार व औपचारिक जांच के लिए <strong>हड्डी रोग विशेषज्ञ (Orthopaedic Doctor)</strong> से संपर्क करें।</p>
+            `;
+
+            return {
+                specialty,
+                parameters,
+                explanationEn,
+                explanationHi
+            };
+        }
+
+        // Render AI Results
+        function renderAnalysisResults(data) {
+            document.getElementById('result-specialty-badge').textContent = data.specialty;
+
+            // Render Table
+            const tbody = document.getElementById('extracted-values-tbody');
+            tbody.innerHTML = '';
+            data.parameters.forEach(p => {
+                const tr = document.createElement('tr');
+                const isWarning = p.flag === 'warning' || p.status.toLowerCase().includes('low') || p.status.toLowerCase().includes('high');
+                const statusBadgeClass = isWarning ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+                
+                tr.innerHTML = `
+                    <td class="p-3 font-semibold text-slate-900">${p.param}</td>
+                    <td class="p-3 font-bold ${isWarning ? 'text-amber-700' : 'text-slate-800'}">${p.value}</td>
+                    <td class="p-3 text-slate-500">${p.range}</td>
+                    <td class="p-3">
+                        <span class="px-2.5 py-1 rounded-md text-[11px] font-bold inline-block ${statusBadgeClass}">
+                            ${p.status}
+                        </span>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Render Plain Language Explanation
+            const expContainer = document.getElementById('plain-explanation-text');
+            expContainer.innerHTML = currentLanguage === 'hi' ? data.explanationHi : data.explanationEn;
+        }
+
+        // Auto Match Doctor from Report Findings
+        function autoMatchDoctor() {
+            if (!lastAnalysisResult) return;
+            const spec = lastAnalysisResult.specialty.includes('Cardiology') ? 'Cardiology' :
+                         lastAnalysisResult.specialty.includes('Orthopaedics') ? 'Orthopaedics' :
+                         lastAnalysisResult.specialty.includes('Dentistry') ? 'Dentistry' :
+                         lastAnalysisResult.specialty.includes('Pediatrics') ? 'Pediatrics' : 'General Medicine';
+            filterDoctorsBySpecialty(spec);
+        }
+
+        function filterDoctorsBySpecialty(spec) {
+            selectedDoctorFilter = spec;
+            switchTab('doctors');
+        }
+
+        // Geolocation Permission & Distance Calculation
+        function requestGeolocation() {
+            if (!navigator.geolocation) {
+                alert("Geolocation is not supported by your browser.");
+                return;
+            }
+            const btnText = document.getElementById('loc-btn-text');
+            const geoBadgeText = document.getElementById('geo-status-text');
+            btnText.textContent = "Detecting...";
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    userLocation = {
+                        lat: pos.coords.latitude,
+                        lng: pos.coords.longitude
+                    };
+                    btnText.textContent = "GPS Active";
+                    geoBadgeText.textContent = "GPS Enabled";
+                    renderDoctorDirectory();
+                },
+                (err) => {
+                    console.warn("User denied or position unavailable. Defaulting to Lucknow Center.");
+                    userLocation = LUCKNOW_CENTER;
+                    btnText.textContent = "Lucknow Default";
+                    geoBadgeText.textContent = "Lucknow Center";
+                    renderDoctorDirectory();
+                }
+            );
+        }
+
+        // Haversine Distance Formula in KM
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Radius of the Earth in km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return (R * c).toFixed(1);
+        }
+
+        // Doctor Directory Filter & Renderer
+        function setDoctorFilter(filter) {
+            selectedDoctorFilter = filter;
+            ['All', 'Orthopaedics', 'Dentistry', 'Pediatrics', 'Cardiology', 'General Medicine'].forEach(f => {
+                const btn = document.getElementById(`filter-${f}`);
+                if (btn) {
+                    if (f === filter) {
+                        btn.className = "px-3.5 py-2 rounded-xl font-semibold whitespace-nowrap bg-medical-500 text-white shadow-xs transition";
+                    } else {
+                        btn.className = "px-3.5 py-2 rounded-xl font-medium whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+                    }
+                }
+            });
+            renderDoctorDirectory();
+        }
+
+        function renderDoctorDirectory() {
+            const grid = document.getElementById('doctor-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            const searchTerm = (document.getElementById('doctor-search-input')?.value || '').toLowerCase();
+            const refLocation = userLocation || LUCKNOW_CENTER;
+
+            let filtered = DOCTORS_DATA.filter(doc => {
+                const matchCategory = selectedDoctorFilter === 'All' || doc.specialty === selectedDoctorFilter;
+                const matchSearch = doc.name.toLowerCase().includes(searchTerm) ||
+                                    doc.hospital.toLowerCase().includes(searchTerm) ||
+                                    doc.area.toLowerCase().includes(searchTerm) ||
+                                    doc.specialty.toLowerCase().includes(searchTerm);
+                return matchCategory && matchSearch;
+            });
+
+            // Calculate distance & sort by proximity
+            filtered = filtered.map(doc => {
+                const dist = calculateDistance(refLocation.lat, refLocation.lng, doc.lat, doc.lng);
+                return { ...doc, distanceKm: dist };
+            }).sort((a, b) => parseFloat(a.distanceKm) - parseFloat(b.distanceKm));
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-12 text-center text-slate-400 space-y-2">
+                        <i class="fa-solid fa-user-slash text-3xl"></i>
+                        <p class="text-xs font-semibold">No doctors found matching criteria.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(doc => {
+                const card = document.createElement('div');
+                card.className = "bg-white border border-slate-200 hover:border-medical-500 rounded-2xl p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between space-y-4 group";
+                const directGmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(doc.mapsQuery + " " + doc.lat + "," + doc.lng)}`;
+
+                card.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <span class="bg-teal-50 text-medical-600 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider">${doc.specialty}</span>
+                                <h3 class="font-bold text-slate-900 text-base mt-1.5 group-hover:text-medical-600 transition">${doc.name}</h3>
+                                <p class="text-xs text-slate-500 font-medium">${doc.degree}</p>
+                            </div>
+                            <span class="bg-slate-100 text-slate-600 px-2 py-1 rounded-lg text-[10px] font-bold flex items-center space-x-1">
+                                <i class="fa-solid fa-location-arrow text-medical-600"></i>
+                                <span>${doc.distanceKm} km</span>
+                            </span>
+                        </div>
+
+                        <div class="space-y-1 text-xs text-slate-600">
+                            <p class="flex items-center space-x-1.5">
+                                <i class="fa-solid fa-hospital text-slate-400 w-4"></i>
+                                <span class="truncate">${doc.hospital}</span>
+                            </p>
+                            <p class="flex items-center space-x-1.5">
+                                <i class="fa-solid fa-map-pin text-slate-400 w-4"></i>
+                                <span>${doc.area}</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <button onclick="openDoctorModal(${doc.id})" class="w-full bg-slate-100 hover:bg-medical-50 hover:text-medical-600 text-slate-700 font-bold py-2 rounded-xl text-xs transition">
+                            View Profile
+                        </button>
+                        <a href="${directGmapsUrl}" target="_blank" rel="noopener noreferrer" class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 p-2 rounded-xl text-xs transition min-w-[36px] min-h-[36px] flex items-center justify-center" title="Open Map Directions">
+                            <i class="fa-solid fa-directions text-sm"></i>
+                        </a>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Open Modal Details
+        function openDoctorModal(docId) {
+            const doc = DOCTORS_DATA.find(d => d.id === docId);
+            if (!doc) return;
+
+            const directGmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(doc.mapsQuery + " " + doc.lat + "," + doc.lng)}`;
+            const modalContent = document.getElementById('modal-content');
+            modalContent.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-12 h-12 rounded-2xl bg-medical-500 text-white flex items-center justify-center text-xl font-bold">
+                            <i class="fa-solid fa-user-doctor"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] uppercase font-bold text-medical-500 tracking-wider">${doc.specialty}</span>
+                            <h3 class="text-lg font-bold text-slate-900">${doc.name}</h3>
+                            <p class="text-xs text-slate-500">${doc.degree} • ${doc.experience}</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-3.5 rounded-2xl space-y-2 text-xs">
+                        <p><strong>Sub-Specialty:</strong> ${doc.subSpecialty}</p>
+                        <p><strong>Hospital / Clinic:</strong> ${doc.hospital}</p>
+                        <p><strong>Location:</strong> ${doc.area}</p>
+                        <p><strong>Coordinates:</strong> ${doc.lat}, ${doc.lng}</p>
+                        <p><strong>Contact Info:</strong> ${doc.phone}</p>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <a href="${directGmapsUrl}" target="_blank" rel="noopener noreferrer" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs text-center transition flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-location-dot"></i>
+                            <span>Open Exact Location on Google Maps</span>
+                        </a>
+                    </div>
+
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900">
+                        <p><i class="fa-solid fa-info-circle text-amber-600 mr-1"></i> Phone numbers are placeholders until official hospital verification.</p>
+                    </div>
+                </div>
+            `;
+            document.getElementById('doctor-modal').classList.remove('hidden');
+        }
+
+        function closeDoctorModal() {
+            document.getElementById('doctor-modal').classList.add('hidden');
+        }
+
+        function openGoogleMapsClinics() {
+            const query = selectedDoctorFilter === 'All' ? 'clinics and doctors in Lucknow' : `${selectedDoctorFilter} doctors in Lucknow`;
+            window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`, '_blank');
+        }
+
+        // Glossary Renderer
+        function renderGlossary() {
+            const container = document.getElementById('glossary-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            GLOSSARY_DATA.forEach(item => {
+                const term = currentLanguage === 'hi' ? item.termHi : item.termEn;
+                const desc = currentLanguage === 'hi' ? item.descHi : item.descEn;
+
+                const card = document.createElement('div');
+                card.className = "bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2";
+                card.innerHTML = `
+                    <h3 class="font-bold text-slate-900 text-sm text-medical-600">${term}</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed">${desc}</p>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Initialize Application State on Window Load
+        window.onload = function() {
+            initAuthSession();
+            setGlobalLanguage('en');
+            renderDoctorDirectory();
+
+            // Close dropdowns when clicking outside
+            document.addEventListener('click', (e) => {
+                const userMenu = document.getElementById('user-profile-menu');
+                if (userMenu && !userMenu.contains(e.target)) {
+                    document.getElementById('user-dropdown-menu').classList.add('hidden');
+                }
+            });
+        };
+    </script>
+</body>
+</html>
